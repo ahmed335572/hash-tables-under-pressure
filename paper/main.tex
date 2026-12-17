@@ -1,0 +1,97 @@
+% LIPIcs skeleton for: Hash Tables Under Pressure
+\documentclass[a4wide,UKenglish]{lipics-v2021}
+
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+
+\title{Hash Tables Under Pressure: Load Factors, Skewed Lookups, and Sustained Churn}
+
+\author{Ahmed Elshahat Hammad Abdelrahman}{Faculty of Artificial Intelligence, Kafr El-Sheikh University, Egypt}{}{}{}
+\author{Mahmoud Karam Abd El-Fattah Mohamed Fayed}{Faculty of Artificial Intelligence, Kafr El-Sheikh University, Egypt}{}{}{}
+\author{Mohamed Kamel Abdallah Labib}{Faculty of Artificial Intelligence, Kafr El-Sheikh University, Egypt}{}{}{}
+\author{Fares Mohamed El-Azazy El-Sayed}{Faculty of Artificial Intelligence, Kafr El-Sheikh University, Egypt}{}{}{}
+\author{Youssef Mohamed Mohamed Moslem Ayoub}{Faculty of Artificial Intelligence, Kafr El-Sheikh University, Egypt}{}{}{}
+
+\authorrunning{A. E. H. Abdelrahman et al.}
+\Copyright{Ahmed Elshahat Hammad Abdelrahman, Mahmoud Karam Abd El-Fattah Mohamed Fayed, Mohamed Kamel Abdallah Labib, Fares Mohamed El-Azazy El-Sayed, and Youssef Mohamed Mohamed Moslem Ayoub}
+
+\ccsdesc[500]{Theory of computation~Data structures design and analysis}
+\keywords{Hash tables, Open addressing, Robin Hood hashing, Swiss tables, Cuckoo hashing, Churn, Zipf distribution}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+% TODO [PENDING REAL MEASUREMENT]: Insert exact quantitative findings once full benchmarks run.
+Hash tables underpin modern in-memory indexing and systems workloads, yet practical performance diverges from worst-case and average-case asymptotic models once cache locality, high load factors, non-uniform query skew, and sustained updates interact. In this experimental study by Team Nexora, we implement and evaluate six hash table designs---separate chaining, linear probing with tombstones, linear probing with backward-shift deletion, Robin Hood hashing, Swiss-style hashing, and cuckoo hashing---alongside established library baselines where applicable. We examine four key regimes (uniform 64-bit integers, sequential integers, English Wikipedia titles, and Arabic Wikipedia titles), load factors from $0.50$ to $0.85$, lookup skews (uniform and Zipf parameters $0.8$, $0.99$, and $1.2$), hit ratios ($100\%$, $50\%$, and $0\%$), and sustained insert/delete churn cycles ($0$, $1$, $2$, $5$, $10$, and $20$ cycles). Exact empirical speedups, memory overhead in bytes per stored element, tail latency figures, and statistical test outcomes are marked pending until the full benchmark suite is executed on our target hardware.
+\end{abstract}
+
+\section{Introduction}
+% TODO [PENDING REAL MEASUREMENT]: Add concrete empirical highlights after running experiments.
+Hash table performance in practice depends heavily on memory layout, probe length variance, deletion mechanics, and access skew rather than asymptotic time alone~\cite{knuth1998taocp3,richter2015hashing}. This paper addresses the following research question: \emph{How do separate chaining, linear probing (tombstones and backward-shift), Robin Hood hashing, Swiss-style hashing, and cuckoo hashing compare in throughput, latency, and memory footprint at high load factors and under skewed lookups, and how does sustained insert/delete churn alter this comparison?}
+
+Our planned contributions are:
+\begin{itemize}
+  \item Controlled C++ implementations of six hash table architectures under a shared hashing interface and allocation accounting harness.
+  \item Evaluation across uniform integers, sequential integers, and English and Arabic Wikipedia title workloads under varying load factors, Zipf skews, hit ratios, and churn cycles.
+  \item Correctness verification (differential, randomized, invariant, collision/deletion stress, and sanitizer checks) and non-parametric statistical evaluation using paired Wilcoxon signed-rank tests with Holm correction~\cite{wilcoxon1945individual,holm1979simple}.
+  \item An analysis of where theoretical expectations align with or diverge from measured hardware behavior.
+\end{itemize}
+
+\section{Related Work}
+Classic open addressing and chaining foundations establish expected probe bounds under uniform hashing~\cite{knuth1998taocp3}, while subsequent designs reduce probe variance and displacement cost via Robin Hood hashing~\cite{celonis1986robinhood} or multi-table placement in cuckoo hashing~\cite{pagh2001cuckoo}. Empirical systems studies further show that memory bandwidth, cache lines, and query skew substantially reshape hash table rankings~\cite{richter2015hashing}, and theoretical work continues to refine space--time trade-offs near high occupancy~\cite{bender2021collision}. Unlike prior work focused primarily on static or read-dominated workloads, our study pairs skewed lookups with multi-cycle delete/insert churn across both numeric and multilingual string keys.
+
+\section{Algorithms and Implementation}
+% TODO [PENDING REAL MEASUREMENT]: Document final tuned parameters (bucket size, max kicks, group layout) from training split.
+We implement six hash table designs in C++17 using a unified hashing policy (\texttt{mix64} for 64-bit integers and \texttt{hash\_bytes} for strings), supplemented by optional comparisons against \texttt{std::unordered\_map}, Abseil \texttt{flat\_hash\_map}, \texttt{tsl::robin\_map}, and single-threaded \texttt{libcuckoo} where appropriate.
+\begin{itemize}
+  \item \textbf{Separate Chaining:} Buckets store entries with per-node or per-bucket dynamic storage; lookup traverses a chain on collisions.
+  \item \textbf{Linear Probing with Tombstones:} Contiguous slots scan forward on collision; deletions mark slots as tombstones until rehashing or reuse.
+  \item \textbf{Linear Probing with Backward-Shift Deletion:} Deletions shift subsequent displaced elements backward when safe, avoiding permanent tombstone accumulation at the cost of shift work.
+  \item \textbf{Robin Hood Hashing:} Displaces keys with smaller probe sequence length (PSL) to bound variance and enable early termination on unsuccessful search~\cite{celonis1986robinhood}.
+  \item \textbf{Swiss-style Hashing:} Uses control metadata/tags to filter candidate slots before full key comparisons.
+  \item \textbf{Cuckoo Hashing:} Places keys in candidate buckets with relocation chains (kicks) on collision~\cite{pagh2001cuckoo}.
+\end{itemize}
+
+\section{Experimental Setup}
+% TODO [PENDING REAL MEASUREMENT]: Fill exact CPU model, RAM, OS build, compiler version, exact flags, and training-set tuning values after execution.
+All timed measurements exclude file parsing and trace generation. Each configuration uses warm-up runs followed by at least five timed repetitions, reporting medians alongside spread (IQR or min--max), requested heap bytes via custom allocation hooks, probe counts in an instrumented build, and latency percentiles (\texttt{p50}/\texttt{p99}) where measurement overhead is controlled. Parameters are tuned strictly on a training subset/seed before evaluating on held-out seeds and instances.
+
+\section{Results}
+% TODO [PENDING REAL MEASUREMENT]: Populate all tables, scaling curves, ablation comparisons, and Wilcoxon/Holm p-values from real benchmark CSV outputs.
+\begin{table}[t]
+\centering
+\caption{Main benchmark results across configurations (placeholder; values pending real execution).}
+\begin{tabular}{lccccc}
+\toprule
+Algorithm & Lookup Thr. & Insert Thr. & Delete Thr. & Bytes/Elem & Holm $p$-value \\
+\midrule
+Chaining & [PENDING] & [PENDING] & [PENDING] & [PENDING] & [PENDING] \\
+LP Tombstone & [PENDING] & [PENDING] & [PENDING] & [PENDING] & [PENDING] \\
+LP Backshift & [PENDING] & [PENDING] & [PENDING] & [PENDING] & [PENDING] \\
+Robin Hood & [PENDING] & [PENDING] & [PENDING] & [PENDING] & [PENDING] \\
+Swiss-style & [PENDING] & [PENDING] & [PENDING] & [PENDING] & [PENDING] \\
+Cuckoo & [PENDING] & [PENDING] & [PENDING] & [PENDING] & [PENDING] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Analysis}
+% TODO [PENDING REAL MEASUREMENT]: Write empirical explanations and at least three concrete instance failure/win cases after inspecting measured data.
+This section will interpret observed wins, losses, scaling trends, ablation effects (including default vs.\ shared hash functions), and theory--practice gaps once actual experimental data is collected.
+
+\section{Conclusion and Limitations}
+% TODO [PENDING REAL MEASUREMENT]: State the empirical answer to the research question based only on verified runs.
+We summarize the answer to our research question and note key limitations, including single-machine/single-thread constraints where applicable, requested-byte accounting versus allocator metadata/OS working set differences, and sensitivity to workload distributions.
+
+\section*{Author Contributions}
+% TODO: Update exact completed contributions per member before final submission.
+All five team members (\textbf{Ahmed Elshahat Hammad Abdelrahman}, \textbf{Mahmoud Karam Abd El-Fattah Mohamed Fayed}, \textbf{Mohamed Kamel Abdallah Labib}, \textbf{Fares Mohamed El-Azazy El-Sayed}, and \textbf{Youssef Mohamed Mohamed Moslem Ayoub}) participated in Team Nexora's project planning, implementation, experimentation, analysis, and writing.
+
+\section*{AI Usage Statement}
+AI assistants were used for drafting code scaffolding, debugging build/test workflows, and editing English prose. All experimental measurements, statistical tests, and conclusions must come from genuine local runs verified by the team.
+
+\bibliographystyle{plainurl}
+\bibliography{references}
+\end{document}

@@ -1,0 +1,6 @@
+baseline,competitor,metric,median_diff_comp_minus_base,p_raw,p_holm,significant_alpha_0_05
+ChainingTable,CuckooTable,lookup_thr,12330400.0,2.947175955096832e-10,1.1788703820387327e-09,True
+ChainingTable,LinearProbingBackshiftTable,lookup_thr,8876650.0,1.1617768566885463e-08,3.4853305700656385e-08,True
+ChainingTable,LinearProbingTombstoneTable,lookup_thr,9601200.0,1.2729273462676224e-06,2.545854692535245e-06,True
+ChainingTable,RobinHoodTable,lookup_thr,6208000.0,2.5442637069521456e-05,2.5442637069521456e-05,True
+ChainingTable,SwissStyleTable,lookup_thr,11627150.0,4.66436967744965e-11,2.332184838724825e-10,True

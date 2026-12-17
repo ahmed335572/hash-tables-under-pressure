@@ -1,0 +1,16 @@
+study,family,A,B,n,ratio_A_over_B,A_faster_on,p,p_holm,significant
+hash,static/erase,absl_flat_hash_map,absl_flat_hash_map+defaulthash,4,1.0273194375843584,1,1.0,1.0,False
+hash,static/erase,libcuckoo,libcuckoo+defaulthash,4,1.2972848586815717,0,1.0,1.0,False
+hash,static/erase,std_unordered_map,std_unordered_map+defaulthash,4,1.0694887881048507,1,1.0,1.0,False
+hash,static/erase,tsl_robin_map,tsl_robin_map+defaulthash,4,1.7898697431986044,0,1.0,1.0,False
+hash,static/insert,absl_flat_hash_map,absl_flat_hash_map+defaulthash,4,1.1033343515106135,0,1.0,1.0,False
+hash,static/insert,libcuckoo,libcuckoo+defaulthash,4,1.0878419785121671,0,1.0,1.0,False
+hash,static/insert,std_unordered_map,std_unordered_map+defaulthash,4,1.3774744845206695,1,1.0,1.0,False
+hash,static/insert,tsl_robin_map,tsl_robin_map+defaulthash,4,2.1635579022178475,0,1.0,1.0,False
+hash,static/lookup,absl_flat_hash_map,absl_flat_hash_map+defaulthash,48,1.199283498417039,0,7.105427357601002e-15,9.947598300641403e-14,True
+hash,static/lookup,libcuckoo,libcuckoo+defaulthash,48,1.1636194534365316,0,7.105427357601002e-15,9.947598300641403e-14,True
+hash,static/lookup,std_unordered_map,std_unordered_map+defaulthash,48,1.5631592476295393,1,2.1316282072803006e-14,2.3447910280083306e-13,True
+hash,static/lookup,tsl_robin_map,tsl_robin_map+defaulthash,48,2.105442852155303,0,7.105427357601002e-15,9.947598300641403e-14,True
+simd,static/erase,swiss SSE2,swiss scalar,16,0.5694564536672436,16,3.0517578125e-05,0.00030517578125,True
+simd,static/insert,swiss SSE2,swiss scalar,16,0.6877205784820507,13,0.001312255859375,0.011810302734375,True
+simd,static/lookup,swiss SSE2,swiss scalar,192,0.5159764754338323,192,2.9431770883303678e-33,4.4147656324955517e-32,True

@@ -1,0 +1,6 @@
+baseline,competitor,metric,median_diff_comp_minus_base,p_raw,p_holm,significant_alpha_0_05
+ChainingTable,CuckooTable,lookup_thr,67574400.0,0.0625,0.3125,False
+ChainingTable,LinearProbingBackshiftTable,lookup_thr,10134600.0,0.0625,0.3125,False
+ChainingTable,LinearProbingTombstoneTable,lookup_thr,6638900.0,0.125,0.3125,False
+ChainingTable,RobinHoodTable,lookup_thr,-6467600.0,0.0625,0.3125,False
+ChainingTable,SwissStyleTable,lookup_thr,13317800.0,0.0625,0.3125,False

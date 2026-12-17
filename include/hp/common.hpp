@@ -1,4 +1,4 @@
-﻿// include/hp/common.hpp  -- shared hashing, probe counters, allocation stats
+// include/hp/common.hpp  -- shared hashing, probe counters, allocation stats
 #pragma once
 #include <cstddef>
 #include <cstdint>

@@ -1,0 +1,179 @@
+% churn/churn, 8 instances
+\begin{tabular}{lr}
+\hline
+Table & ns \\
+\hline
+absl\_flat\_hash\_map & \textbf{76.8} \\
+cuckoo & 125.4 \\
+chaining & 150.1 \\
+libcuckoo & 182.4 \\
+robin\_hood & 196.8 \\
+lp\_tombstone & 211.1 \\
+tsl\_robin\_map & 223.9 \\
+std\_unordered\_map & 230.3 \\
+swiss & 237.5 \\
+lp\_backshift & 281.7 \\
+\hline
+\end{tabular}
+
+% churn/insert, 4 instances
+\begin{tabular}{lr}
+\hline
+Table & ns \\
+\hline
+swiss & \textbf{52.5} \\
+lp\_tombstone & 62.0 \\
+lp\_backshift & 64.0 \\
+absl\_flat\_hash\_map & 68.1 \\
+robin\_hood & 77.9 \\
+tsl\_robin\_map & 82.7 \\
+cuckoo & 108.4 \\
+chaining & 130.7 \\
+libcuckoo & 161.3 \\
+std\_unordered\_map & 171.1 \\
+\hline
+\end{tabular}
+
+% churn/lat_erase, 8 instances
+\begin{tabular}{lr}
+\hline
+Table & ns \\
+\hline
+cuckoo & \textbf{193.3} \\
+swiss & 240.8 \\
+lp\_tombstone & 246.9 \\
+libcuckoo & 285.4 \\
+absl\_flat\_hash\_map & 299.6 \\
+chaining & 381.8 \\
+std\_unordered\_map & 488.1 \\
+robin\_hood & 573.1 \\
+tsl\_robin\_map & 761.3 \\
+lp\_backshift & 2262.4 \\
+\hline
+\end{tabular}
+
+% churn/lat_insert, 8 instances
+\begin{tabular}{lr}
+\hline
+Table & ns \\
+\hline
+absl\_flat\_hash\_map & \textbf{218.4} \\
+swiss & 264.2 \\
+lp\_backshift & 386.9 \\
+chaining & 403.3 \\
+std\_unordered\_map & 534.2 \\
+cuckoo & 636.7 \\
+lp\_tombstone & 641.2 \\
+libcuckoo & 742.5 \\
+robin\_hood & 1091.0 \\
+tsl\_robin\_map & 1256.4 \\
+\hline
+\end{tabular}
+
+% churn/lat_lookup, 48 instances
+\begin{tabular}{lr}
+\hline
+Table & ns \\
+\hline
+tsl\_robin\_map & \textbf{145.3} \\
+absl\_flat\_hash\_map & 151.4 \\
+cuckoo & 160.6 \\
+swiss & 161.1 \\
+robin\_hood & 172.5 \\
+libcuckoo & 216.1 \\
+chaining & 222.3 \\
+lp\_backshift & 228.9 \\
+lp\_tombstone & 288.2 \\
+std\_unordered\_map & 317.3 \\
+\hline
+\end{tabular}
+
+% churn/lookup, 48 instances
+\begin{tabular}{lr}
+\hline
+Table & ns \\
+\hline
+absl\_flat\_hash\_map & \textbf{22.2} \\
+swiss & 30.6 \\
+chaining & 33.6 \\
+robin\_hood & 44.7 \\
+cuckoo & 45.3 \\
+tsl\_robin\_map & 47.6 \\
+lp\_backshift & 53.8 \\
+std\_unordered\_map & 56.2 \\
+libcuckoo & 67.6 \\
+lp\_tombstone & 67.9 \\
+\hline
+\end{tabular}
+
+% static/erase, 8 instances
+\begin{tabular}{lr}
+\hline
+Table & ns \\
+\hline
+swiss & \textbf{48.2} \\
+robin\_hood & 53.2 \\
+lp\_tombstone & 53.7 \\
+tsl\_robin\_map & 65.8 \\
+cuckoo & 73.4 \\
+absl\_flat\_hash\_map & 80.0 \\
+lp\_backshift & 91.7 \\
+chaining & 115.8 \\
+libcuckoo & 132.9 \\
+std\_unordered\_map & 192.9 \\
+\hline
+\end{tabular}
+
+% static/insert, 8 instances
+\begin{tabular}{lr}
+\hline
+Table & ns \\
+\hline
+swiss & \textbf{51.1} \\
+lp\_tombstone & 57.0 \\
+lp\_backshift & 57.9 \\
+robin\_hood & 60.3 \\
+tsl\_robin\_map & 67.2 \\
+absl\_flat\_hash\_map & 77.0 \\
+cuckoo & 96.4 \\
+chaining & 123.3 \\
+libcuckoo & 143.3 \\
+std\_unordered\_map & 160.7 \\
+\hline
+\end{tabular}
+
+% static/lat_lookup, 32 instances
+\begin{tabular}{lr}
+\hline
+Table & ns \\
+\hline
+swiss & \textbf{124.3} \\
+robin\_hood & 147.9 \\
+absl\_flat\_hash\_map & 149.4 \\
+tsl\_robin\_map & 155.3 \\
+cuckoo & 164.3 \\
+lp\_backshift & 165.8 \\
+lp\_tombstone & 180.1 \\
+chaining & 199.3 \\
+libcuckoo & 229.1 \\
+std\_unordered\_map & 313.8 \\
+\hline
+\end{tabular}
+
+% static/lookup, 32 instances
+\begin{tabular}{lr}
+\hline
+Table & ns \\
+\hline
+swiss & \textbf{22.3} \\
+absl\_flat\_hash\_map & 23.2 \\
+chaining & 29.5 \\
+robin\_hood & 34.9 \\
+tsl\_robin\_map & 38.0 \\
+lp\_backshift & 39.5 \\
+lp\_tombstone & 40.2 \\
+cuckoo & 41.3 \\
+std\_unordered\_map & 46.6 \\
+libcuckoo & 66.7 \\
+\hline
+\end{tabular}

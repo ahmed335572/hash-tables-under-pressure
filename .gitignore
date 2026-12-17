@@ -1,4 +1,4 @@
-﻿build*/
+build*/
 results/raw/
 datasets/raw/
 datasets/processed/
@@ -10,3 +10,6 @@ paper/*.log
 paper/*.out
 paper/*.bbl
 paper/*.blg
+
+datasets/raw/
+datasets/processed/
