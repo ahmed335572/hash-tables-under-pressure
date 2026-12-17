@@ -1,5 +1,4 @@
-build*/
-results/raw/
+﻿build*/
 datasets/raw/
 datasets/processed/
 *.o

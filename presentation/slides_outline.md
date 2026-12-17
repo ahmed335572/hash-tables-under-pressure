@@ -1,33 +1,46 @@
-# Presentation Outline — Hash Tables Under Pressure (Team Nexora)
-- **Duration:** 10 minutes presentation + 5 minutes Q&A
-- **Structure:** 5 equal parts (~2 minutes each)
+# Hash Tables Under Pressure — Team Nexora (10 min + 5 Q&A)
 
-## Part 1 (0:00–2:00): Problem & One-Sentence Research Question
-- Why hash table performance diverges from textbook $O(1)$ expectations under high load, skew, and churn.
-- One-sentence research question and key scope (6 custom designs + optional library baselines, 4 key families).
+5 متحدثين × دقيقتين. اكتب اسم كل واحد على جزئه. الـ script بالعربي، والسلايدات بالإنجليزي.
 
-## Part 2 (2:00–4:00): Algorithms & Engineering Choices
-- Separate chaining, LP with tombstones, LP with backward-shift, Robin Hood, Swiss-style, and cuckoo hashing.
-- Shared hashing (`mix64` / `hash_bytes`), fixed/controlled capacity behavior, and allocation tracking (`alloc_counter.cpp`).
+## المتحدث 1: المشكلة والسؤال (0:00–2:00)
+**Slide 1 — Title:** Hash Tables Under Pressure
+**Slide 2 — Question:** high load + skewed lookups + insert/delete churn. Which table holds up?
 
-## Part 3 (4:00–6:00): Experimental Design & Correctness Rigor
-- Load factors (`0.50` to `0.85`), Zipf distributions (`0.8`, `0.99`, `1.2`), hit ratios (`100%`, `50%`, `0%`), and churn (`0` to `20` cycles).
-- Correctness first (differential, randomized, invariants, collision/deletion stress, sanitizers) + warm-up, 5+ reps, median + IQR/min--max, Wilcoxon + Holm.
+> السلام عليكم، إحنا فريق Nexora. الـ hash table في أغلب المقارنات بتتقاس وهي لسه مبنية جديد، لكن البرامج الحقيقية بتفضل تمسح وتضيف. فسؤالنا: الـ tables بتقارن ببعض إزاي لما تبقى مليانة، والبحث متركز على مفاتيح قليلة (skew)، وبعدين يحصل churn، يعني مسح وإدخال كتير مع ثبات عدد العناصر؟
 
-## Part 4 (6:00–8:00): Results & Main Findings [PENDING REAL MEASUREMENT]
-- `[PENDING REAL MEASUREMENT]`: Throughput, p50/p99 latency, bytes/element, probe counts, scaling curves, and ablations from completed benchmark runs.
-- `[PENDING REAL MEASUREMENT]`: Highlight statistically significant differences (`p < 0.05` after Holm correction) and avoid claiming unverified numbers.
+## المتحدث 2: الخوارزميات (2:00–4:00)
+**Slide 3 — Six designs:** chaining · LP tombstone · LP backshift · Robin Hood · Swiss · cuckoo
+**Slide 4 — Baselines:** std::unordered_map · Abseil · tsl::robin_map · libcuckoo (1 thread)
 
-## Part 5 (8:00–10:00): Concrete Case Analysis, Limitations & Conclusion
-- `[PENDING REAL MEASUREMENT]`: At least three concrete instance cases showing where specific designs win or degrade.
-- Honest limitations (hardware/environment scope, allocator metadata vs. requested bytes, single-thread constraints) and direct answer to the research question.
+> الـ chaining بيعمل list لكل bucket. الـ linear probing بيدوّر على الخانة اللي بعدها، وعند المسح إما يسيب علامة tombstone أو يرجّع العناصر لورا (backshift). Robin Hood بيوزّع مسافات البحث بالعدل. Swiss بيفحص 16 خانة مرة واحدة بتعليمات SIMD. وcuckoo لكل مفتاح مكانين بس. وقارنّاهم بأربع مكتبات بنفس الـ hash function.
 
-## Anticipated Instructor Questions & Technical Answers
-1. **Why test churn cycles in addition to load factor and Zipf skew?**
-   - Sustained delete/insert churn exposes tombstone buildup, shift overhead, and relocation chains that do not appear in static fill-and-query benchmarks.
-2. **Why measure both probe counts (`HP_INSTRUMENT`) and wall-clock time/latency?**
-   - Probe count reflects algorithmic steps, while wall-clock time and tail latency capture cache locality, branch behavior, and memory allocation overhead.
-3. **Why separate training tuning from held-out evaluation?**
-   - Tuning cutoffs or parameters on training instances and evaluating on held-out seeds/instances prevents overfitting and keeps performance claims credible.
-4. **What does a non-significant Wilcoxon test after Holm correction mean?**
-   - It means the observed difference across instances is not statistically distinguishable from noise under the multiple-comparison threshold, so we do not claim a win.
+## المتحدث 3: تصميم التجربة (4:00–6:00)
+**Slide 5 — Workload:** 2^19 slots · load 0.5–0.85 · uniform/Zipf · hit 100/50/0 · 0–20 churn cycles · integers + EN/AR titles
+**Slide 6 — Rigor:** differential tests · 1 warm-up + 5 reps · identical traces · Wilcoxon + Holm
+
+> قبل أي قياس الكود لازم يعدّي اختبارات مقارنة بـ std::unordered_map. العمليات بتتولّد قبل التوقيت وكل table بياخد نفس الـ trace. بنعمل warm-up وخمس تكرارات وناخد الـ median، وبنستخدم اختبار Wilcoxon مع تصحيح Holm عشان منقولش إن في فرق وهو صدفة.
+
+## المتحدث 4: النتائج (6:00–8:00)
+**Slide 7 — Geometric means (ns):** fresh lookup: Abseil 47.56, Swiss 47.87 · churn lookup: Abseil 54.29, Swiss 61.35 · insert: Swiss 108.43 · erase: LP tombstone 90.56
+**Slide 8 — Churn and tail:** figure `churn_u64_uniform_85` · LP backshift p99 delete ≈ 2167 ns
+**Slide 9 — SIMD ablation:** SSE2 / scalar time = 0.516, 192/192 instances
+
+> على الجداول الجديدة Abseil وSwiss بتاعنا في الصدارة والفرق بينهم صغير جدًا. في تجربة الـ churn، Abseil كان متوسطه 54 نانو وبتاعنا 61. خلوا بالكم إن متوسط الـ churn على حالات مختلفة عن الـ static، فمبنطرحش الرقمين من بعض. أسرع insert كان Swiss، وأسرع مسح linear probing بالـ tombstones. والـ backshift كان عنده ذيل تأخير كبير في المسح. ولما شلنا SIMD من Swiss الوقت بقى تقريبًا الضعف.
+
+## المتحدث 5: التحليل والخاتمة (8:00–10:00)
+**Slide 10 — Why:** probes: Swiss hit ≈1.01–1.02 groups · cuckoo miss ≈2.0 buckets · LP miss ≈6.11–6.34 slots (theory 6.06)
+**Slide 11 — Limits and answer:** one laptop, one thread · no cache counters · no single winner
+
+> عدد المحاولات بيفسّر جزء من الصورة. Swiss غالبًا بيلاقي المفتاح من أول group. وlinear probing في البحث الفاشل عند حمل 0.7 قرّب جدًا من تقدير Knuth النظري. الخلاصة إن مفيش فايز واحد: الاختيار بيعتمد على نوع العمليات. وحدود الدراسة إنها على لابتوب واحد وthread واحد ومن غير قياس cache misses. شكرًا.
+
+## أسئلة متوقعة
+1. **ليه Wilcoxon مش t-test؟** مش بيفترض توزيع طبيعي، وبنقارن نفس الحالات في أزواج على log الوقت.
+2. **ليه Holm؟** بنعمل مقارنات كتير، فاحتمال فرق كاذب بيزيد. Holm بيتحكم فيه وأقوى من Bonferroni.
+3. **ليه المقارنة على الـ instances مش التكرارات؟** خمس تكرارات مستحيل تدّي p أقل من 0.0625 في اختبار two-sided.
+4. **هل Abseil أسرع من Swiss بدلالة إحصائية؟** افتح Table "sig" وقول اللي فيها. 0.3 نانو في الـ static فرق صغير عمليًا حتى لو طلع significant.
+5. **ليه backshift بطيء في المسح؟** بيلف على باقي الـ cluster ويعيد hash لكل مفتاح. ده تفسير من الكود، ومعزلناهوش بتجربة.
+6. **ليه مقارنة libcuckoo مش عادلة تمامًا؟** مصمم لـ threads كتير، فبيدفع تكلفة locks حتى بـ thread واحد.
+7. **هل الـ probes تتقارن بين الـ tables؟** لأ، الوحدة مختلفة: slot أو group أو bucket.
+8. **لو المفاتيح كلها اتخبطت؟** open addressing وchaining يوصلوا O(n). cuckoo مش هيلاقي مكان ويعيد البناء أو يفشل.
+9. **إزاي ضمنتوا إن الكود صح؟** differential tests وinvariants وحالات مسح وتصادم كتير.
+10. **استخدمتوا AI في إيه؟** كتابة النسخ الأولى من الكود والسكربتات ومسودة الورقة، والتجارب إحنا شغلناها. (وكل واحد لازم يقدر يشرح الكود.)

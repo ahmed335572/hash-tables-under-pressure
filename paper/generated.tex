@@ -1,0 +1,138 @@
+\newcommand{\MainTable}{%
+\begin{table}[htbp]\centering\footnotesize
+\caption{Geometric mean over instances (ns; p99 for latency). Lower is better.}\label{tab:main}
+\begin{tabular}{lrrrrrr}\hline
+Table & static/lookup & static/insert & static/erase & churn/lookup & churn/churn & churn/lat\_erase \\ \hline
+absl\_flat\_hash\_map & \textbf{47.6} & 132.7 & 142.5 & \textbf{54.3} & \textbf{148.9} & 631.1 \\
+chaining & 68.6 & 215.1 & 289.8 & 77.8 & 373.4 & 976.6 \\
+cuckoo & 74.8 & 179.0 & 126.7 & 92.8 & 215.4 & \textbf{481.9} \\
+libcuckoo & 118.6 & 293.6 & 254.2 & 140.9 & 344.2 & 719.8 \\
+lp\_backshift & 78.4 & 122.5 & 159.1 & 96.2 & 331.9 & 2166.9 \\
+lp\_tombstone & 78.6 & 121.2 & \textbf{90.6} & 118.0 & 278.2 & 523.8 \\
+robin\_hood & 66.4 & 115.4 & 92.8 & 78.3 & 238.6 & 631.4 \\
+std\_unordered\_map & 113.1 & 293.2 & 505.0 & 135.4 & 563.4 & 1298.7 \\
+swiss & 47.9 & \textbf{108.4} & 92.8 & 61.3 & 229.8 & 572.1 \\
+tsl\_robin\_map & 72.9 & 135.6 & 123.9 & 90.1 & 274.7 & 856.3 \\
+\hline\end{tabular}\end{table}
+}
+\newcommand{\SigTable}{%
+\begin{table}[htbp]\centering\footnotesize
+\caption{Paired Wilcoxon tests, Holm-corrected. Ratio below 1: the first table is faster.}\label{tab:sig}
+\begin{tabular}{llrrrl}\hline
+Family & Pair & $n$ & Ratio & $p_{Holm}$ & Sig. \\ \hline
+churn/churn & absl\_flat\_hash\_map / swiss & 160 & 0.648 & 3.6e-08 & yes \\
+churn/lat\_erase & absl\_flat\_hash\_map / swiss & 40 & 1.103 & 2.37e-05 & yes \\
+churn/lookup & absl\_flat\_hash\_map / swiss & 192 & 0.885 & 0.000182 & yes \\
+static/erase & absl\_flat\_hash\_map / swiss & 16 & 1.535 & 0.00137 & yes \\
+static/insert & absl\_flat\_hash\_map / swiss & 16 & 1.224 & 0.0269 & yes \\
+static/lookup & absl\_flat\_hash\_map / swiss & 192 & 0.994 & 1 & no \\
+churn/churn & lp\_backshift / lp\_tombstone & 160 & 1.193 & 3.14e-12 & yes \\
+churn/lat\_erase & lp\_backshift / lp\_tombstone & 40 & 4.137 & 8.19e-11 & yes \\
+churn/lookup & lp\_backshift / lp\_tombstone & 192 & 0.815 & 4.65e-27 & yes \\
+static/erase & lp\_backshift / lp\_tombstone & 16 & 1.757 & 0.00137 & yes \\
+static/insert & lp\_backshift / lp\_tombstone & 16 & 1.011 & 1 & no \\
+static/lookup & lp\_backshift / lp\_tombstone & 192 & 0.998 & 0.948 & no \\
+churn/churn & robin\_hood / tsl\_robin\_map & 160 & 0.869 & 2.36e-26 & yes \\
+churn/lat\_erase & robin\_hood / tsl\_robin\_map & 40 & 0.737 & 1.41e-06 & yes \\
+churn/lookup & robin\_hood / tsl\_robin\_map & 192 & 0.869 & 5.63e-30 & yes \\
+static/erase & robin\_hood / tsl\_robin\_map & 16 & 0.748 & 0.00137 & yes \\
+static/insert & robin\_hood / tsl\_robin\_map & 16 & 0.851 & 0.013 & yes \\
+static/lookup & robin\_hood / tsl\_robin\_map & 192 & 0.911 & 3.21e-20 & yes \\
+churn/churn & cuckoo / libcuckoo & 160 & 0.626 & 4.43e-26 & yes \\
+churn/lat\_erase & cuckoo / libcuckoo & 40 & 0.669 & 1.35e-06 & yes \\
+churn/lookup & cuckoo / libcuckoo & 192 & 0.658 & 1.32e-31 & yes \\
+static/erase & cuckoo / libcuckoo & 16 & 0.498 & 0.00137 & yes \\
+static/insert & cuckoo / libcuckoo & 16 & 0.610 & 0.00137 & yes \\
+static/lookup & cuckoo / libcuckoo & 192 & 0.631 & 1.32e-31 & yes \\
+churn/churn & chaining / std\_unordered\_map & 160 & 0.663 & 2.36e-26 & yes \\
+churn/lat\_erase & chaining / std\_unordered\_map & 40 & 0.752 & 8.19e-11 & yes \\
+churn/lookup & chaining / std\_unordered\_map & 192 & 0.575 & 1.32e-31 & yes \\
+static/erase & chaining / std\_unordered\_map & 16 & 0.574 & 0.00137 & yes \\
+static/insert & chaining / std\_unordered\_map & 16 & 0.734 & 0.00137 & yes \\
+static/lookup & chaining / std\_unordered\_map & 192 & 0.606 & 1.32e-31 & yes \\
+\hline\end{tabular}\end{table}
+}
+\newcommand{\ChurnTable}{%
+\begin{table}[htbp]\centering\footnotesize
+\caption{Lookup time after 20 churn cycles divided by the fresh-table time (same instances).}\label{tab:churn}
+\begin{tabular}{lrr}\hline
+Table & load 0.70 & load 0.85 \\ \hline
+absl\_flat\_hash\_map & 1.37 & 0.95 \\
+chaining & 1.01 & 1.03 \\
+cuckoo & 1.18 & 1.11 \\
+libcuckoo & 1.07 & 1.06 \\
+lp\_backshift & 1.01 & 1.04 \\
+lp\_tombstone & 1.31 & 1.47 \\
+robin\_hood & 1.02 & 1.04 \\
+std\_unordered\_map & 1.07 & 1.02 \\
+swiss & 1.32 & 1.06 \\
+tsl\_robin\_map & 1.02 & 1.00 \\
+\hline\end{tabular}\end{table}
+}
+\newcommand{\AblationTable}{%
+\begin{table}[htbp]\centering\footnotesize
+\caption{Ablations. Ratio is time of the first variant over the second.}\label{tab:abl}
+\begin{tabular}{llrrr}\hline
+Family & Variants & $n$ & Ratio & $p_{Holm}$ \\ \hline
+static/erase & absl\_flat\_hash\_map / absl\_flat\_hash\_map+defaulthash & 4 & 1.027 & 1 \\
+static/erase & libcuckoo / libcuckoo+defaulthash & 4 & 1.297 & 1 \\
+static/erase & std\_unordered\_map / std\_unordered\_map+defaulthash & 4 & 1.069 & 1 \\
+static/erase & tsl\_robin\_map / tsl\_robin\_map+defaulthash & 4 & 1.790 & 1 \\
+static/insert & absl\_flat\_hash\_map / absl\_flat\_hash\_map+defaulthash & 4 & 1.103 & 1 \\
+static/insert & libcuckoo / libcuckoo+defaulthash & 4 & 1.088 & 1 \\
+static/insert & std\_unordered\_map / std\_unordered\_map+defaulthash & 4 & 1.377 & 1 \\
+static/insert & tsl\_robin\_map / tsl\_robin\_map+defaulthash & 4 & 2.164 & 1 \\
+static/lookup & absl\_flat\_hash\_map / absl\_flat\_hash\_map+defaulthash & 48 & 1.199 & 9.95e-14 \\
+static/lookup & libcuckoo / libcuckoo+defaulthash & 48 & 1.164 & 9.95e-14 \\
+static/lookup & std\_unordered\_map / std\_unordered\_map+defaulthash & 48 & 1.563 & 2.34e-13 \\
+static/lookup & tsl\_robin\_map / tsl\_robin\_map+defaulthash & 48 & 2.105 & 9.95e-14 \\
+static/erase & swiss SSE2 / swiss scalar & 16 & 0.569 & 0.000305 \\
+static/insert & swiss SSE2 / swiss scalar & 16 & 0.688 & 0.0118 \\
+static/lookup & swiss SSE2 / swiss scalar & 192 & 0.516 & 4.41e-32 \\
+\hline\end{tabular}\end{table}
+}
+\newcommand{\LoadTable}{%
+\begin{table}[htbp]\centering\footnotesize
+\caption{Actual load factor at the last churn checkpoint.}\label{tab:load}
+\begin{tabular}{lrr}\hline
+Table & requested 0.70 & requested 0.85 \\ \hline
+absl\_flat\_hash\_map & 0.700 & 0.425 \\
+chaining & 0.700 & 0.850 \\
+cuckoo & 0.700 & 0.850 \\
+libcuckoo & 0.700 & 0.850 \\
+lp\_backshift & 0.700 & 0.850 \\
+lp\_tombstone & 0.700 & 0.850 \\
+robin\_hood & 0.700 & 0.850 \\
+std\_unordered\_map & 0.652 & 0.792 \\
+swiss & 0.700 & 0.850 \\
+tsl\_robin\_map & 0.700 & 0.850 \\
+\hline\end{tabular}\end{table}
+}
+\newcommand{\MachineInfo}{%
+\begin{itemize}
+\item compiler: GNU 16.2.0 | build type: Release
+\item flags:  -O3 -DNDEBUG
+\item cpu: AMD Ryzen 7 7435HS                              | logical cores: 16
+\item tsc: 3.0941 ticks/ns | timer overhead: 93.0 ticks = 30.1 ns (subtracted from latencies)
+\item profile=core slots=524288 ops=1048576 lat\_ops=262144 reps=5 seed=1 kicks=500 cuckoo\_b=4 latency=1
+\end{itemize}
+}
+\newcommand{\TunedParams}{%
+bucket size 4 and at most 500 evictions}
+\newcommand{\ScalingTable}{%
+\begin{table}[htbp]\centering\footnotesize
+\caption{Slope of log lookup time against log $n$.}\label{tab:scale}
+\begin{tabular}{lrr}\hline
+Table & hit 0\\% & hit 100\\% \\ \hline
+absl\_flat\_hash\_map & 0.195 & 0.349 \\
+chaining & 0.185 & 0.280 \\
+cuckoo & 0.155 & 0.170 \\
+libcuckoo & 0.155 & 0.167 \\
+lp\_backshift & 0.264 & 0.202 \\
+lp\_tombstone & 0.264 & 0.202 \\
+robin\_hood & 0.133 & 0.142 \\
+std\_unordered\_map & 0.216 & 0.285 \\
+swiss & 0.155 & 0.312 \\
+tsl\_robin\_map & 0.151 & 0.156 \\
+\hline\end{tabular}\end{table}
+}

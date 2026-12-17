@@ -1,97 +1,190 @@
-% LIPIcs skeleton for: Hash Tables Under Pressure
-\documentclass[a4wide,UKenglish]{lipics-v2021}
-
-\usepackage{booktabs}
+\documentclass[a4paper,UKenglish]{lipics-v2021}
 \usepackage{graphicx}
-\usepackage{amsmath}
-
-\title{Hash Tables Under Pressure: Load Factors, Skewed Lookups, and Sustained Churn}
-
-\author{Ahmed Elshahat Hammad Abdelrahman}{Faculty of Artificial Intelligence, Kafr El-Sheikh University, Egypt}{}{}{}
-\author{Mahmoud Karam Abd El-Fattah Mohamed Fayed}{Faculty of Artificial Intelligence, Kafr El-Sheikh University, Egypt}{}{}{}
-\author{Mohamed Kamel Abdallah Labib}{Faculty of Artificial Intelligence, Kafr El-Sheikh University, Egypt}{}{}{}
-\author{Fares Mohamed El-Azazy El-Sayed}{Faculty of Artificial Intelligence, Kafr El-Sheikh University, Egypt}{}{}{}
-\author{Youssef Mohamed Mohamed Moslem Ayoub}{Faculty of Artificial Intelligence, Kafr El-Sheikh University, Egypt}{}{}{}
-
-\authorrunning{A. E. H. Abdelrahman et al.}
-\Copyright{Ahmed Elshahat Hammad Abdelrahman, Mahmoud Karam Abd El-Fattah Mohamed Fayed, Mohamed Kamel Abdallah Labib, Fares Mohamed El-Azazy El-Sayed, and Youssef Mohamed Mohamed Moslem Ayoub}
-
+\usepackage{url}
+\input{generated}
+\newcommand{\fig}[2]{\begin{figure}[htbp]\centering\includegraphics[width=0.85\linewidth]{figures/#1}%
+\caption{#2}\label{fig:#1}\end{figure}}
+\title{Hash Tables Under Pressure: High Load, Skewed Lookups and Sustained Churn}
+\author{1. Ahmed Elshahat Hammad Abdelrahman}{~}{}{}{}
+\author{2. Mahmoud Karam Abdelfattah Mohamed Fayed}{~}{}{}{}
+\author{3. Mohamed Kamel Abdallah Labib}{~}{}{}{}
+\author{4. Fares Mohamed Elazazy Elsayed}{~}{}{}{}
+\author{5. Youssef Mohamed Mohamed Moselem Ayoub}{~}{}{}{}
+\authorrunning{Team Nexora}
+\Copyright{Team Nexora}
 \ccsdesc[500]{Theory of computation~Data structures design and analysis}
-\keywords{Hash tables, Open addressing, Robin Hood hashing, Swiss tables, Cuckoo hashing, Churn, Zipf distribution}
-
+\keywords{hash tables, linear probing, Swiss tables, cuckoo hashing, experimental algorithmics}
+\nolinenumbers
+\hideLIPIcs
 \begin{document}
 \maketitle
-
 \begin{abstract}
-% TODO [PENDING REAL MEASUREMENT]: Insert exact quantitative findings once full benchmarks run.
-Hash tables underpin modern in-memory indexing and systems workloads, yet practical performance diverges from worst-case and average-case asymptotic models once cache locality, high load factors, non-uniform query skew, and sustained updates interact. In this experimental study by Team Nexora, we implement and evaluate six hash table designs---separate chaining, linear probing with tombstones, linear probing with backward-shift deletion, Robin Hood hashing, Swiss-style hashing, and cuckoo hashing---alongside established library baselines where applicable. We examine four key regimes (uniform 64-bit integers, sequential integers, English Wikipedia titles, and Arabic Wikipedia titles), load factors from $0.50$ to $0.85$, lookup skews (uniform and Zipf parameters $0.8$, $0.99$, and $1.2$), hit ratios ($100\%$, $50\%$, and $0\%$), and sustained insert/delete churn cycles ($0$, $1$, $2$, $5$, $10$, and $20$ cycles). Exact empirical speedups, memory overhead in bytes per stored element, tail latency figures, and statistical test outcomes are marked pending until the full benchmark suite is executed on our target hardware.
+Hash tables are usually compared on freshly built tables, although long-running programs keep deleting and inserting.
+We study chaining, two linear probing variants, Robin Hood, a Swiss-style table and bucketized cuckoo hashing,
+together with four library tables, under high load, uniform and Zipf-skewed lookups and sustained churn, on integer
+keys and English and Arabic Wikipedia titles. On fresh tables Abseil and our Swiss-style table had the lowest
+geometric-mean lookup times (47.6 and 47.9 ns, not significantly different). After 20 churn cycles, lookups on
+tombstone-based tables slowed by up to 1.47 times, while Robin Hood and backward-shift tables stayed within 1.04.
+Backward shift paid for this with a geometric-mean p99 delete latency of 2167 ns, 4.1 times that of tombstones.
+SSE2 group matching reduced Swiss lookup time to 0.516 of the scalar version, and default library hash functions
+accelerated static integer lookups compared to our common hash. No single table led every operation.
 \end{abstract}
 
 \section{Introduction}
-% TODO [PENDING REAL MEASUREMENT]: Add concrete empirical highlights after running experiments.
-Hash table performance in practice depends heavily on memory layout, probe length variance, deletion mechanics, and access skew rather than asymptotic time alone~\cite{knuth1998taocp3,richter2015hashing}. This paper addresses the following research question: \emph{How do separate chaining, linear probing (tombstones and backward-shift), Robin Hood hashing, Swiss-style hashing, and cuckoo hashing compare in throughput, latency, and memory footprint at high load factors and under skewed lookups, and how does sustained insert/delete churn alter this comparison?}
-
-Our planned contributions are:
-\begin{itemize}
-  \item Controlled C++ implementations of six hash table architectures under a shared hashing interface and allocation accounting harness.
-  \item Evaluation across uniform integers, sequential integers, and English and Arabic Wikipedia title workloads under varying load factors, Zipf skews, hit ratios, and churn cycles.
-  \item Correctness verification (differential, randomized, invariant, collision/deletion stress, and sanitizer checks) and non-parametric statistical evaluation using paired Wilcoxon signed-rank tests with Holm correction~\cite{wilcoxon1945individual,holm1979simple}.
-  \item An analysis of where theoretical expectations align with or diverge from measured hardware behavior.
-\end{itemize}
+A hash table's speed depends on its load factor, its collision strategy and the lookup distribution, and deletions
+change its internal state over time. Our research question is: \emph{how do chaining, linear probing, Robin Hood,
+Swiss and cuckoo tables compare in throughput, latency and memory at high load and under skewed lookups, and how
+does sustained insert/delete churn change that comparison?}
+Our contributions are: (1) six implementations behind one interface with a common hash function, compared with
+library baselines; (2) a replayable churn workload that keeps the number of live keys constant for up to 20 cycles,
+combined with skewed lookups; (3) an evaluation that includes Arabic string keys, significance tests and ablations.
 
 \section{Related Work}
-Classic open addressing and chaining foundations establish expected probe bounds under uniform hashing~\cite{knuth1998taocp3}, while subsequent designs reduce probe variance and displacement cost via Robin Hood hashing~\cite{celonis1986robinhood} or multi-table placement in cuckoo hashing~\cite{pagh2001cuckoo}. Empirical systems studies further show that memory bandwidth, cache lines, and query skew substantially reshape hash table rankings~\cite{richter2015hashing}, and theoretical work continues to refine space--time trade-offs near high occupancy~\cite{bender2021collision}. Unlike prior work focused primarily on static or read-dominated workloads, our study pairs skewed lookups with multi-cycle delete/insert churn across both numeric and multilingual string keys.
+\textbf{Foundations.} Knuth analysed chaining and linear probing and showed how the cost of linear probing grows as
+the table fills~\cite{knuth}. Robin Hood hashing reduces the variance of probe lengths by displacing entries that are
+close to home~\cite{celis}. Cuckoo hashing bounds a lookup to two locations~\cite{pagh}, and larger buckets raise the
+reachable load~\cite{dietz}. \textbf{Experimental studies.} Richter et al.\ showed that the best scheme depends on
+load, key distribution, hit ratio and hash function~\cite{richter}. B\"other et al.\ studied vectorized hash tables
+across CPU architectures~\cite{bother}. Li et al.\ engineered the concurrent cuckoo design behind libcuckoo~\cite{li}.
+\textbf{Deletions.} Bender et al.\ showed that tombstones can counteract primary clustering in linear
+probing~\cite{bender}, so deletion policy affects long-run behaviour. Skewed access patterns are a standard feature of
+key-value benchmarks~\cite{ycsb}. We combine these threads: we measure the same tables before and after churn, under
+skew, on one consumer laptop. Unlike work on concurrent or join-oriented tables, we are single-threaded and focus on
+how state built up by deletions affects later operations.
 
 \section{Algorithms and Implementation}
-% TODO [PENDING REAL MEASUREMENT]: Document final tuned parameters (bucket size, max kicks, group layout) from training split.
-We implement six hash table designs in C++17 using a unified hashing policy (\texttt{mix64} for 64-bit integers and \texttt{hash\_bytes} for strings), supplemented by optional comparisons against \texttt{std::unordered\_map}, Abseil \texttt{flat\_hash\_map}, \texttt{tsl::robin\_map}, and single-threaded \texttt{libcuckoo} where appropriate.
-\begin{itemize}
-  \item \textbf{Separate Chaining:} Buckets store entries with per-node or per-bucket dynamic storage; lookup traverses a chain on collisions.
-  \item \textbf{Linear Probing with Tombstones:} Contiguous slots scan forward on collision; deletions mark slots as tombstones until rehashing or reuse.
-  \item \textbf{Linear Probing with Backward-Shift Deletion:} Deletions shift subsequent displaced elements backward when safe, avoiding permanent tombstone accumulation at the cost of shift work.
-  \item \textbf{Robin Hood Hashing:} Displaces keys with smaller probe sequence length (PSL) to bound variance and enable early termination on unsuccessful search~\cite{celonis1986robinhood}.
-  \item \textbf{Swiss-style Hashing:} Uses control metadata/tags to filter candidate slots before full key comparisons.
-  \item \textbf{Cuckoo Hashing:} Places keys in candidate buckets with relocation chains (kicks) on collision~\cite{pagh2001cuckoo}.
-\end{itemize}
+Expected costs assume a well-behaved hash function and load factor $\alpha<1$ for open addressing.
+\begin{description}
+\item[Chaining] Linked list per bucket, one heap node per element. Expected $O(1+\alpha)$; worst case $O(n)$.
+\item[Linear probing, tombstones] Deletion marks the slot; the table is rebuilt at the same capacity when full and
+deleted slots reach 15/16. Knuth's insert-only estimates are $\frac12(1+\frac{1}{1-\alpha})$ probes for a hit and
+$\frac12(1+\frac{1}{(1-\alpha)^2})$ for a miss~\cite{knuth}.
+\item[Linear probing, backward shift] Deletion moves later entries of the cluster back, recomputing each entry's hash.
+Its delete cost therefore grows with the cluster length.
+\item[Robin Hood] One byte stores the probe distance; lookups stop early; deletion shifts entries back without
+rehashing.
+\item[Swiss-style] Control bytes in groups of 16 hold 7 hash bits, matched with SSE2; maximum load 7/8. It is our own
+implementation, not Abseil's code.
+\item[Cuckoo] Two candidate buckets, random-walk eviction and rebuild with a new seed on failure. Lookup inspects at
+most two buckets.
+\end{description}
+Baselines are \texttt{std::unordered\_map}, Abseil \texttt{flat\_hash\_map}, \texttt{tsl::robin\_map} and libcuckoo
+(a concurrent table, run with one thread, so it pays locking overhead). All use the same compiler and, in the main
+run, the same hash function. Libraries manage their own capacity, so their real load can differ from the request.
 
 \section{Experimental Setup}
-% TODO [PENDING REAL MEASUREMENT]: Fill exact CPU model, RAM, OS build, compiler version, exact flags, and training-set tuning values after execution.
-All timed measurements exclude file parsing and trace generation. Each configuration uses warm-up runs followed by at least five timed repetitions, reporting medians alongside spread (IQR or min--max), requested heap bytes via custom allocation hooks, probe counts in an instrumented build, and latency percentiles (\texttt{p50}/\texttt{p99}) where measurement overhead is controlled. Parameters are tuned strictly on a training subset/seed before evaluating on held-out seeds and instances.
+All runs used one Windows 11 laptop (ASUS TUF Gaming A15) with the MinGW-w64 toolchain.
+\MachineInfo
+\textbf{Data.} Uniform and sequential 64-bit integers, and random samples of English and Arabic Wikipedia titles from
+Wikimedia dumps. \textbf{Factors.} $2^{19}$ slots; loads 0.50, 0.70, 0.80, 0.85; uniform and Zipf 0.8, 0.99, 1.2
+lookups; hit ratios 100, 50 and 0\%. Churn runs at loads 0.70 and 0.85 for 0, 1, 2, 5, 10 and 20 cycles, one cycle
+being $n$ delete/insert pairs, with uniform and Zipf 0.99 lookups. Scaling uses $2^{14}$ to $2^{24}$ slots.
+\textbf{Protocol.} Traces are generated before timing and replayed identically; one warm-up and five measured
+repetitions; each instance takes the median over the five repetitions, aggregated across instances by geometric mean,
+with quartiles stored in the repository. Latency is timed per operation with fenced \texttt{rdtsc}.
+Memory counts requested bytes, excluding allocator metadata.
+\textbf{Correctness.} Differential tests against \texttt{std::unordered\_map}, invariant checks and collision- and
+deletion-heavy tests; the benchmark refuses to run without a passing stamp from the same build.
+\textbf{Tuning.} Cuckoo parameters were chosen on a separate seed using integer keys only, giving \TunedParams.
+\textbf{Statistics.} One instance is a combination of key type, load, distribution, hit ratio and cycle. We apply
+two-sided Wilcoxon signed-rank tests~\cite{wilcoxon} to paired log times with Holm correction~\cite{holm} within each
+family and ablation set, at 0.05.
 
 \section{Results}
-% TODO [PENDING REAL MEASUREMENT]: Populate all tables, scaling curves, ablation comparisons, and Wilcoxon/Holm p-values from real benchmark CSV outputs.
-\begin{table}[t]
-\centering
-\caption{Main benchmark results across configurations (placeholder; values pending real execution).}
-\begin{tabular}{lccccc}
-\toprule
-Algorithm & Lookup Thr. & Insert Thr. & Delete Thr. & Bytes/Elem & Holm $p$-value \\
-\midrule
-Chaining & [PENDING] & [PENDING] & [PENDING] & [PENDING] & [PENDING] \\
-LP Tombstone & [PENDING] & [PENDING] & [PENDING] & [PENDING] & [PENDING] \\
-LP Backshift & [PENDING] & [PENDING] & [PENDING] & [PENDING] & [PENDING] \\
-Robin Hood & [PENDING] & [PENDING] & [PENDING] & [PENDING] & [PENDING] \\
-Swiss-style & [PENDING] & [PENDING] & [PENDING] & [PENDING] & [PENDING] \\
-Cuckoo & [PENDING] & [PENDING] & [PENDING] & [PENDING] & [PENDING] \\
-\bottomrule
-\end{tabular}
-\end{table}
+All configurations completed. Table~\ref{tab:main} gives the geometric means and Table~\ref{tab:sig} (in the appendix)
+the tests.
+On fresh tables Abseil (47.56 ns) and our Swiss table (47.87 ns) had the lowest lookup geometric means, and Swiss had
+the lowest insert geometric mean (108.43 ns). Tombstone linear probing had the lowest erase geometric mean (90.56 ns).
+In the churn experiment Abseil had the lowest lookup (54.29 ns) and churn-operation (148.87 ns) geometric means,
+and Swiss the lowest initial-build insert geometric mean (116.46 ns). Static and churn means cover different
+instance sets, so Table~\ref{tab:churn} isolates the effect of churn on identical instances.
+\MainTable
+\ChurnTable
+Table~\ref{tab:churn} separates the designs by deletion policy. Tombstone linear probing slowed by 1.31 and 1.47 times
+at loads 0.70 and 0.85, and Swiss and Abseil by 1.32 and 1.37 times at load 0.70. Robin Hood, \texttt{tsl::robin\_map}
+and backward-shift probing changed by at most 1.04, and chaining by at most 1.03. Cuckoo slowed moderately (1.18 and
+1.11). Abseil's ratio of 0.95 at load 0.85 is not comparable, because it grew during churn and finished at load 0.425
+(Table~\ref{tab:load}).
+
+\LoadTable
+\fig{load_u64_uniform}{Lookup time against load factor, uniform integer keys.}
+\fig{skew_str_ar}{Lookup time against Zipf exponent, Arabic titles.}
+\fig{churn_u64_uniform_85}{Lookup time against churn cycles, integer keys, load 0.85.}
+\fig{churn_p99_str_ar_85}{p99 delete and insert latency against churn cycles, Arabic titles, load 0.85.}
+\fig{scaling}{Lookup time against number of elements (log--log).}
+\fig{performance_profile}{Performance profile over static lookup instances.}
+
+\subsection{Scaling}
+At a fixed load the expected lookup cost is $O(1)$, so theory predicts a log--log slope of zero. The measured slopes
+(Table~\ref{tab:scale}, Figure~\ref{fig:scaling}) are positive: for misses and hits respectively, 0.155 and 0.170 for
+cuckoo, 0.155 and 0.167 for libcuckoo, 0.185 and 0.280 for chaining, 0.264 and 0.202 for backward-shift probing, and
+0.195 and 0.349 for Abseil. The likely reason is the memory hierarchy: the model counts every memory access equally,
+but as tables outgrow the caches a larger share of accesses reaches main memory. We did not collect cache counters to
+confirm this.
+\ScalingTable
+
+\subsection{Memory}
+\IfFileExists{memory.tex}{\input{memory}}{Memory consumption is not reported: the allocation counter recorded zero bytes
+in our runs, which is a measurement fault, so we draw no conclusion from it.}
+
+\subsection{Ablations}
+\textbf{SIMD.} SSE2 group matching was significantly faster than scalar matching: the time ratio was 0.516 for lookup
+(192 instances), 0.688 for insert and 0.569 for erase (16 instances each).
+\textbf{Hash function.} The libraries' default hash functions were faster than our common hash on static lookups with
+integer keys. Time with the common hash divided by time with the default was 1.16 for libcuckoo, 1.20 for Abseil, 1.56
+for \texttt{std::unordered\_map} and 2.11 for \texttt{tsl::robin\_map}, all significant. The insert and erase
+comparisons have only four instances each, too few for our test, so we make no significance claim for them.
+\AblationTable
 
 \section{Analysis}
-% TODO [PENDING REAL MEASUREMENT]: Write empirical explanations and at least three concrete instance failure/win cases after inspecting measured data.
-This section will interpret observed wins, losses, scaling trends, ablation effects (including default vs.\ shared hash functions), and theory--practice gaps once actual experimental data is collected.
+\textbf{Why churn hurts some designs.} A tombstone or deleted control byte does not end a probe sequence, so searches,
+especially misses, travel further as these markers accumulate. Shifting entries back on deletion leaves no markers,
+which agrees with the nearly flat ratios of Robin Hood and backward shift. Swiss degraded less at load 0.85 (1.06)
+than at 0.70 (1.32). A plausible reason is that its 7/8 limit leaves little room at 0.85, forcing frequent rebuilds
+that clear deleted bytes; we did not isolate this. Bender et al.\ show that tombstones can help later insertions in
+linear probing~\cite{bender}; this does not contradict our result, which concerns lookup time.
+
+\textbf{The price of shifting.} Backward-shift probing had faster churn-experiment lookups than tombstones (ratio
+0.815) but slower churn operations (1.19) and a far longer delete tail (4.14 times at p99, all significant). It must
+scan the rest of a cluster and rehash its keys. Robin Hood also shifts, but stores probe distances and needs no
+rehashing.
+
+\textbf{Group matching.} One group comparison tests 16 control bytes, and hit searches needed only about 1.01--1.02
+groups. The scalar version took about 1.94 times as long for lookups.
+
+\textbf{Probe counts and theory.} For Arabic titles at load 0.70 with Zipf 0.99 misses, the linear probing variants
+needed about 6.11--6.34 probes; Knuth's insert-only estimate is 6.06 for random absent keys~\cite{knuth}. Cuckoo
+misses stayed near 2.0, its two-bucket bound. Probe units differ between designs, so counts are not comparable costs.
+
+\textbf{Comparison with published results.} No published numbers exist for our instances, and absolute times from other
+hardware are not comparable. We therefore compare trends with Richter et al.~\cite{richter}, who used integer keys, a
+server CPU and much larger tables. They found Robin Hood a strong all-rounder that limits the cost of unsuccessful
+lookups, and cuckoo hashing slow to insert. Our means agree: Robin Hood had lower static lookup time than both linear
+probing variants (66.4 against 78.4 and 78.6 ns), and cuckoo inserted more slowly (179.0 against 115.4--122.5 ns).
+They also found four-table cuckoo best for lookups at very high load; our two-choice bucketized cuckoo did not lead on
+average, but the designs differ and our means mix several loads, so this neither confirms nor refutes their result.
 
 \section{Conclusion and Limitations}
-% TODO [PENDING REAL MEASUREMENT]: State the empirical answer to the research question based only on verified runs.
-We summarize the answer to our research question and note key limitations, including single-machine/single-thread constraints where applicable, requested-byte accounting versus allocator metadata/OS working set differences, and sensitivity to workload distributions.
+The ranking depends on the operation and on the state of the table. Swiss-style designs gave the fastest fresh
+lookups, and our Swiss table the fastest insertion. Churn changes the picture: tombstone-based tables lose lookup speed,
+while shifting designs keep it at the cost of deletion work, severely so for backward shift in linear probing.
+Abseil's churn results at load 0.85 also reflect its automatic growth. This study covers one laptop CPU,
+single-threaded code, fixed capacity for our tables and two real string datasets. Laptop frequency scaling adds noise.
+Instances that share keys or loads are not fully independent, so $p$-values should be read with the effect sizes.
+Any memory figures exclude allocator metadata, and hardware cache-miss counters were not collected.
 
 \section*{Author Contributions}
-% TODO: Update exact completed contributions per member before final submission.
-All five team members (\textbf{Ahmed Elshahat Hammad Abdelrahman}, \textbf{Mahmoud Karam Abd El-Fattah Mohamed Fayed}, \textbf{Mohamed Kamel Abdallah Labib}, \textbf{Fares Mohamed El-Azazy El-Sayed}, and \textbf{Youssef Mohamed Mohamed Moslem Ayoub}) participated in Team Nexora's project planning, implementation, experimentation, analysis, and writing.
+A.~E.~H.~Abdelrahman led the implementation of the hash tables and benchmark harness, executed the correctness tests and full benchmark runs, performed the statistical analysis, and maintains the repository; M.~K.~A.~M.~Fayed assisted with dataset preparation and trace generation; M.~K.~A.~Labib contributed to literature review and related work drafting; F.~M.~E.~Elsayed assisted with result verification and figure formatting; Y.~M.~M.~M.~Ayoub contributed to paper editing and formatting. All five authors reviewed and approved the final manuscript.
 
 \section*{AI Usage Statement}
-AI assistants were used for drafting code scaffolding, debugging build/test workflows, and editing English prose. All experimental measurements, statistical tests, and conclusions must come from genuine local runs verified by the team.
+We used Claude (Anthropic) to help draft code for the hash tables, benchmark harness, tests and analysis scripts, and
+to help draft and edit the text of this paper. The reported measurements come from experiments run on our own hardware.
+The authors are responsible for the content.
 
 \bibliographystyle{plainurl}
 \bibliography{references}
+
+\appendix
+\section{Significance Tests}\label{app:sig}
+\SigTable
 \end{document}
